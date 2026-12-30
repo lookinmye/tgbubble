@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.tgbubble.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.tgbubble.app'
+        minSdk 26
+        targetSdk 36
+        versionCode 109
+        versionName '12.2'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Xposed / LSPosed API 仅编译期使用，运行时由框架提供
+    compileOnly fileTree(dir: 'libs', include: ['*.jar'])
+}

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 本应用无 INTERNET 权限：所有通知内容仅在本机处理 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 10.2 保活引导：申请电池优化白名单（无限制），用户在系统弹窗确认 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/AppTheme">
+
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:value="TG 式悬浮气泡：放开 HyperOS 原生头像气泡并抑制重复横幅，支持微信/QQ 原地回复" />
+        <meta-data android:name="xposedminversion" android:value="102" />
+        <meta-data android:name="xposedscope"
+            android:value="com.android.systemui;miui.systemui.plugin;android;com.tencent.mm;com.tencent.mobileqq;com.tencent.wework;com.alibaba.android.dingtalk;com.ss.android.lark" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 照 Bubble Notice BubbleActivity 声明：exported+allowEmbedded+documentLaunchMode=always+resizeable，
+             无 launchMode（standard）、无 configChanges（尺寸/方向变化时系统重建 onCreate 重新 setContent，
+             避免第二次打开复用旧窗口白屏）；adjustResize 保证气泡内回复键盘可用 -->
+        <activity
+            android:name=".BubbleLaunchActivity"
+            android:exported="true"
+            android:allowEmbedded="true"
+            android:launchMode="singleTop"
+            android:documentLaunchMode="always"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|density"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize" />
+
+        <service
+            android:name=".BubbleNotificationListener"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".BubbleForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="notification_listener_companion" />
+        </service>
+
+        <receiver
+            android:name=".ChannelReadyReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.tgbubble.app.CHANNEL_READY" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 开机/覆盖安装恢复保活；均为系统保护广播，第三方无法伪造 -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+            <receiver android:name=".HookAliveReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="com.tgbubble.app.HOOK_ALIVE" />
+                <action android:name="com.tgbubble.app.WECHAT_USERNAME_MAP" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 气泡通知 deleteIntent：拖走/划掉时守卫不复活；PendingIntent 以本应用身份发送，无需 exported -->
+        <receiver android:name=".BubbleDeleteReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="com.tgbubble.app.BUBBLE_DELETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

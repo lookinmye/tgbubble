@@ -1,0 +1,19 @@
+# 签名钥匙与口令（绝不提交）
+*.jks
+*.keystore
+*.pass
+keystore.properties
+local.properties
+
+# 构建产物
+build/
+app/build/
+.gradle/
+*.apk
+*.idsig
+*.zip
+
+# IDE / 系统
+.idea/
+*.iml
+.DS_Store
